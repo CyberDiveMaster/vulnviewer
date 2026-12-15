@@ -983,6 +983,10 @@ setupShareLink("share-reddit", (url, text) =>
   `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(text)}`);
 setupShareLink("share-whatsapp", (url, text) =>
   `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`);
+// The link LINE documents for a share button with an icon of one's own:
+// https://developers.line.biz/en/docs/line-social-plugins/install-guide/using-line-share-buttons/
+setupShareLink("share-line", (url, text) =>
+  `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
 
 const columnToggleBtn = document.getElementById("column-toggle-btn");
 const columnTogglePanelEl = document.getElementById("column-toggle-panel");

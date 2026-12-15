@@ -8,11 +8,19 @@ body {
   padding: 0 1rem 1rem;
 }
 
+/* Two rows. First: the name of the tool on the left, the ANTERAS logo in
+   the middle, the share icons and the feedback link on the right -- all
+   three standing on the same bottom line. Second (#header-sub): the
+   one-line description, and the status on the right.
+   The two outer columns are equal (1fr each): that is what keeps the logo
+   in the middle of the page, whatever the widths of the name and of the
+   right-hand side. Same arrangement, same rules as KEV Cross-Catalog
+   Viewer's. */
 header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 0.3rem 1rem;
   padding: 1rem 0 0.5rem;
 }
 
@@ -21,15 +29,181 @@ header h1 {
   margin: 0;
 }
 
+/* The right of the first row: the share icons, the feedback link under
+   them, both ending at the right edge. */
+#header-links {
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+/* The second row, across all three columns. The description has this row
+   to itself (up to the status) because next to the logo it had only the
+   left column to fit in, and wrapped onto a second line. */
+#header-sub {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 #subtitle {
   font-size: 0.9rem;
   opacity: 0.7;
-  margin: 0.15rem 0 0;
+  margin: 0;
+}
+
+/* The status. Never squeezed: if the row is too narrow it is the
+   description that wraps. */
+#header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* The share icons, the feedback link and the ANTERAS logo were in a footer
+   until 2026-12-15, below the table and the text under it; up here they
+   are on screen as soon as the page opens. So they are also drawn at full
+   strength now, not muted as footer utilities were. */
+#share-links {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* The two words that say what each group is for, in the same weight. */
+#share-label,
+#contact-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+#share-links a {
+  display: block;
+  /* X's mark is solid black/currentColor (see its inline fill) -- unlike
+     the other icons' own brand colors, plain black would vanish against a
+     dark system theme, so it follows the text color instead. */
+  color: CanvasText;
+  transition: transform 0.12s;
+}
+
+#share-links a:hover {
+  transform: scale(1.15);
+}
+
+#share-links svg {
+  height: 22px;
+  width: 22px;
+  display: block;
+}
+
+/* The hover color LINE's design guide gives for its green (#06C755). */
+#share-line:hover rect {
+  fill: #05B34D;
+}
+
+/* Under the share icons. The X mark here is only a platform hint next to
+   the handle, at ~2/3 the share icons' size so it is not taken for one
+   more share button. */
+#contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  color: CanvasText;
+  text-decoration: none;
+}
+
+#contact-link:hover {
+  text-decoration: underline;
+}
+
+#contact-link svg {
+  height: 14px;
+  width: 14px;
+  display: block;
+}
+
+/* The logo and the line under it: one link, on one white chip, in the
+   middle column of the first row.
+   The ANTERAS logo's own transparent background is fine in light mode,
+   but its wordmark is solid black -- unreadable against a dark system
+   theme (this page follows prefers-color-scheme; the logo itself
+   doesn't). A small fixed-white chip behind it keeps the actual brand
+   colors untouched (no invert() hacks) and legible in both themes; on a
+   light page the chip simply cannot be seen. */
+#anteras-link {
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  background: #fff;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+#anteras-logo {
+  height: 28px;
+  width: auto;
+  display: block;
+}
+
+/* Small: at 0.65rem the line is as wide as the logo's artwork (about
+   185px of the 194px image), so the two read as one mark. It always sits
+   on the white chip, so a fixed dark gray, not the theme's text color. */
+#anteras-caption {
+  font-size: 0.65rem;
+  line-height: 1.2;
+  color: #333;
+  white-space: nowrap;
 }
 
 #status {
   font-size: 0.85rem;
   opacity: 0.7;
+}
+
+/* Too narrow for the name, the logo and the links side by side with the
+   logo truly in the middle: the name takes a row, the description and the
+   status the next (wrapping if they must), and the logo and the links
+   share the last one. */
+@media (max-width: 1000px) {
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  header h1 {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  #header-sub {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    order: 2;
+  }
+
+  #anteras-link {
+    order: 3;
+  }
+
+  #header-links {
+    order: 3;
+    margin-left: auto;
+  }
 }
 
 .toolbar {
@@ -309,87 +483,4 @@ header h1 {
 
 #about li {
   margin-bottom: 0.35rem;
-}
-
-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0 1rem;
-}
-
-#share-links {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-#share-links a {
-  display: block;
-  /* X's mark is solid black/currentColor (see its inline fill) -- unlike
-     the other 3 icons' own vivid brand colors, plain black would vanish
-     against a dark system theme, so it alone needs the same opacity
-     treatment as muted text elsewhere rather than full-strength color. */
-  color: CanvasText;
-  opacity: 0.75;
-}
-
-#share-links a:hover {
-  opacity: 1;
-}
-
-#share-links svg {
-  height: 20px;
-  width: 20px;
-  display: block;
-}
-
-#contact-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  color: CanvasText;
-  opacity: 0.65;
-  text-decoration: none;
-}
-
-#contact-link:hover {
-  opacity: 1;
-  text-decoration: underline;
-}
-
-#contact-link svg {
-  height: 13px;
-  width: 13px;
-  display: block;
-}
-
-/* The handle carries the meaning; "Feedback" is just the cue for what
-   the link is for, so it stays a notch quieter and drops out first on
-   narrow screens rather than wrapping the footer. */
-#contact-label {
-  opacity: 0.8;
-}
-
-@media (max-width: 560px) {
-  #contact-label {
-    display: none;
-  }
-}
-
-/* The ANTERAS logo's own transparent background is fine in light mode,
-   but its wordmark is solid black -- unreadable against a dark system
-   theme (this page follows prefers-color-scheme; the logo itself
-   doesn't). A small fixed-white chip behind it keeps the actual brand
-   colors untouched (no invert() hacks) and legible in both themes. */
-#anteras-logo {
-  height: 22px;
-  width: auto;
-  display: block;
-  background: #fff;
-  padding: 0.3rem 0.6rem;
-  border-radius: 4px;
 }
