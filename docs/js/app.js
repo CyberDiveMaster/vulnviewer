@@ -1093,6 +1093,12 @@ setupShareLink("share-whatsapp", (url, text) =>
 // https://developers.line.biz/en/docs/line-social-plugins/install-guide/using-line-share-buttons/
 setupShareLink("share-line", (url, text) =>
   `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+// The two ways to share that Facebook documents need its script loaded on
+// the page (Share Button) or a registered app id (Share Dialog). This
+// plain link needs neither, and is not in those documents. Like LinkedIn
+// it takes only the URL: the preview text comes from the og: tags.
+setupShareLink("share-facebook", (url) =>
+  `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`);
 
 const columnToggleBtn = document.getElementById("column-toggle-btn");
 const columnTogglePanelEl = document.getElementById("column-toggle-panel");
