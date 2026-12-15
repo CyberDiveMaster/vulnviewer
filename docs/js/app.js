@@ -682,6 +682,25 @@ function bodTierFormatter(cell) {
 
 const BOD_DIRECTIVE_URL = "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk";
 
+// A column name that is, as a whole, a link out to a reference page (EPSS).
+// Same function as KEV Cross-Catalog Viewer's. The link fills the whole
+// title, so the column's hover text (see COLUMN_HELP) has to sit on the
+// link itself to be seen at all. stopPropagation keeps a click on the link
+// from also sorting the column.
+function linkTitleFormatter(label, url, help) {
+  return function () {
+    const link = document.createElement("a");
+    link.classList.add("header-link");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = label;
+    link.title = help || `About ${label}`;
+    link.addEventListener("click", (e) => e.stopPropagation());
+    return link;
+  };
+}
+
 // Only the "BOD 26-04" part of the title links to the official directive
 // -- the "(Exposed)"/"(Not Exposed)" suffix is plain text, rendered
 // smaller/dimmer so the full title fits without wrapping or clipping.
@@ -767,6 +786,7 @@ const columns = [
     // separate from the 10-minute Vulnrichment poll (see fetch_epss.py) --
     // not everyone needs it, and it's not part of Vulnrichment's own data.
     title: "EPSS", field: "epss_score", visible: false,
+    titleFormatter: linkTitleFormatter("EPSS", "https://www.first.org/epss/", HELP_EPSS),
     sorter: "number", sorterParams: { alignEmptyValues: "bottom" },
     headerFilter: "input", headerFilterFunc: minEpssPercentFilterFunc,
     headerFilterPlaceholder: "Min %", formatter: epssFormatter,
@@ -1014,13 +1034,15 @@ table.on("tableBuilt", () => {
   // Say on hover what each column is (see COLUMN_HELP). Most of a
   // BOD 26-04 name is a link, and over a link the browser shows the link's
   // own title, not the name's: so the link gets the column's text too,
-  // followed by what it already said about itself.
+  // followed by what it already said about itself. The EPSS name is a
+  // link that was made with the column's text as its title (see
+  // linkTitleFormatter), and is left as it is.
   for (const [field, help] of Object.entries(COLUMN_HELP)) {
     const helpTitleEl = table.getColumn(field).getElement().querySelector(".tabulator-col-title");
     if (!helpTitleEl) continue;
     helpTitleEl.title = help;
     const link = helpTitleEl.querySelector("a[title]");
-    if (link) link.title = `${help}\n${link.title}`;
+    if (link && link.title !== help) link.title = `${help}\n${link.title}`;
   }
 
   // Lets a user hide columns they don't care about, on any screen size --

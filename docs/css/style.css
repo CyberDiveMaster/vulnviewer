@@ -319,6 +319,18 @@ header h1 {
   opacity: 0.7;
 }
 
+/* A column name that is a link to a reference page (EPSS): it keeps the
+   header's own color and shows that it is a link only on hover. Same as
+   KEV Cross-Catalog Viewer's. */
+.header-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.header-link:hover {
+  text-decoration: underline;
+}
+
 .vulnrichment-link {
   text-decoration: none;
   opacity: 0.6;
