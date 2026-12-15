@@ -471,15 +471,113 @@ function dateRangeEmptyCheck(value) {
   return !value || (!value.from && !value.to);
 }
 
-const CVSS_VERSION_TOOLTIP =
-  "Shows the highest CVSS version available for that CVE (v4.0 > v3.1 > v3.0 > v2.0). " +
-  "When both are provided at the same version, the CNA (reporting vendor) value is used over ADP (CISA).";
+// --- What each column is, shown when the mouse rests on its name ---
+// Set as native title attributes once the table is built (see tableBuilt
+// below). "\n" starts a new line in the tooltip.
+//
+// Between the two "shared column help" marks is the wording for the
+// columns KEV Cross-Catalog Viewer has too. That page carries the same
+// lines, character for character: change them here, change them there.
+// >>> shared column help
+const HELP_CVE_ID = "The CVE identifier. Links to the CVE record on cve.org.";
+const HELP_DATE_PUBLISHED = "When the CVE record was published on cve.org.";
+const HELP_CVSS_SCORE = "CVSS base score: how severe the flaw is, from 0.0 to 10.0 "
+  + "(Critical 9.0-10.0, High 7.0-8.9, Medium 4.0-6.9, Low 0.1-3.9).\n"
+  + "Shows the highest CVSS version available for the CVE (v4.0 > v3.1 > v3.0 > v2.0). When both the CNA "
+  + "(usually the vendor) and an ADP such as CISA give a score at that version, the CNA's is used.";
+const HELP_VECTOR_SOURCE = "\nFrom the same CVSS vector as CVSS Score.";
+const HELP_VECTOR = {
+  AV: "Attack Vector (CVSS): from where the flaw can be exploited.\n"
+    + "N = Network: remotely, over the network\n"
+    + "A = Adjacent: only from the same local network (same subnet, Wi-Fi, Bluetooth)\n"
+    + "L = Local: from a session on the machine itself, or by getting a user to open a malicious file\n"
+    + "P = Physical: by touching the device" + HELP_VECTOR_SOURCE,
+  AC: "Attack Complexity (CVSS): whether the attack works at will, or needs something more.\n"
+    + "L = Low: no special conditions; the attacker can expect it to work every time\n"
+    + "H = High: depends on conditions the attacker does not control, or on getting past built-in protections"
+    + HELP_VECTOR_SOURCE,
+  AT: "Attack Requirements (CVSS v4.0 only): whether the attack depends on how the vulnerable system happens "
+    + "to be deployed or running.\n"
+    + "N = None: no such condition\n"
+    + "P = Present: needs one, for example winning a race condition or sitting on the network path\n"
+    + "No value when the score is CVSS v3.x or older." + HELP_VECTOR_SOURCE,
+  PR: "Privileges Required (CVSS): the access an attacker must already have before the attack.\n"
+    + "N = None: no account or login\n"
+    + "L = Low: an ordinary user account\n"
+    + "H = High: administrator-level access" + HELP_VECTOR_SOURCE,
+  UI: "User Interaction (CVSS): whether someone other than the attacker has to do something.\n"
+    + "N = None: nobody has to do anything\n"
+    + "R = Required: a user has to take some action (CVSS v3.x)\n"
+    + "P = Passive: a user only has to use the system as usual, such as viewing a page (CVSS v4.0)\n"
+    + "A = Active: a user has to do something specific, such as opening a file or dismissing a warning (CVSS v4.0)"
+    + HELP_VECTOR_SOURCE,
+};
+const HELP_EPSS = "EPSS (Exploit Prediction Scoring System, by FIRST.org): the estimated probability that the CVE "
+  + "will be exploited in the wild in the next 30 days.\n"
+  + "Updated daily. Each value links to FIRST.org's own data for that CVE.";
+const HELP_VENDOR = "The vendor of the affected product. Long values are cut short: rest the mouse on a cell to see all of it.\n"
+  + 'In the filter, | means "or": forti|cisco matches either.';
+const HELP_PRODUCT = "The affected product. Long values are cut short: rest the mouse on a cell to see all of it.\n"
+  + 'In the filter, | means "or": fortios|pan-os matches either.';
+// <<< shared column help
+
+// The columns only this page has. KEV Cross-Catalog Viewer has a Days
+// column too, but it counts to a different date (its First Listed), so the
+// wording there differs in exactly that.
+// The three SSVC lines follow the definitions of the decision points
+// (https://certcc.github.io/SSVC/reference/decision_points/); the values
+// are spelled the way Vulnrichment writes them.
+const HELP_ACTIVE_SINCE = 'The day CISA\'s assessment of Exploitation last changed to "active", taken from '
+  + 'Vulnrichment\'s commit history. Shown only while Exploitation is still "active".';
+const HELP_DAYS = "Days from Date Published to Active Since -- how quickly this CVE was assessed as actively exploited "
+  + 'after being published. 0 means it was already assessed "active" by the day it was published. '
+  + 'Shown only while Exploitation is "active".';
+const HELP_EXPLOITATION = "Exploitation (SSVC decision point, assessed by CISA): the present state of exploitation, "
+  + "not a prediction.\n"
+  + "none = no evidence of exploitation, and no public proof of concept\n"
+  + "poc = a proof of concept is public, or the way to exploit it is well known\n"
+  + "active = reliable evidence that attackers are using it in the wild";
+const HELP_AUTOMATABLE = "Automatable (SSVC decision point, assessed by CISA): can an attacker reliably automate the "
+  + "whole attack, from finding targets to exploiting them?\n"
+  + "yes = all four steps can be automated: reconnaissance, weaponization, delivery, exploitation\n"
+  + "no = at least one of them cannot";
+const HELP_TECHNICAL_IMPACT = "Technical Impact (SSVC decision point, assessed by CISA): what exploiting the flaw "
+  + "gives the attacker.\n"
+  + "partial = limited control over the affected software, or exposure of some of its information\n"
+  + "total = total control over the affected software, or disclosure of all information on the system";
+const HELP_CWE = "CWE (Common Weakness Enumeration): the kind of flaw, for example CWE-352 is cross-site request "
+  + "forgery (CSRF). Each ID links to its definition at MITRE.";
+const HELP_LAST_UPDATED = "When the CVE record was last updated.";
 
 function bodTierTooltip(exposed) {
   return `CISA BOD 26-04 remediation timeline (Appendix A, Table 1) assuming Publicly Exposed = ${exposed ? "Yes" : "No"}, ` +
     "computed from In KEV / Automatable / Technical Impact (from Vulnrichment). " +
     "N/A means Automatable or Technical Impact hasn't been assessed yet.";
 }
+
+// field -> hover text of the column's name.
+const COLUMN_HELP = {
+  cve_id: HELP_CVE_ID,
+  date_published: HELP_DATE_PUBLISHED,
+  first_active_date: HELP_ACTIVE_SINCE,
+  days_publish_to_active: HELP_DAYS,
+  epss_score: HELP_EPSS,
+  exploitation: HELP_EXPLOITATION,
+  automatable: HELP_AUTOMATABLE,
+  technical_impact: HELP_TECHNICAL_IMPACT,
+  cvss_score: HELP_CVSS_SCORE,
+  cvss_av: HELP_VECTOR.AV,
+  cvss_ac: HELP_VECTOR.AC,
+  cvss_at: HELP_VECTOR.AT,
+  cvss_pr: HELP_VECTOR.PR,
+  cvss_ui: HELP_VECTOR.UI,
+  vendor: HELP_VENDOR,
+  product: HELP_PRODUCT,
+  cwe: HELP_CWE,
+  date_updated: HELP_LAST_UPDATED,
+  bod_tier_exposed: bodTierTooltip(true),
+  bod_tier_not_exposed: bodTierTooltip(false),
+};
 
 // --- CVSS vector component parsing (AV/AC/PR/UI), computed client-side ---
 // Value vocabularies are fixed by the CVSS spec (v3.x and v4.0 both use
@@ -902,24 +1000,28 @@ function restoreStateFromURL() {
   }
 }
 
-// Native title attribute, not Tabulator's headerTooltip -- that module
+// Native title attributes, not Tabulator's headerTooltip -- that module
 // tracks one shared popup across all columns and doesn't reliably hide it
 // when the mouse moves directly from a tooltipped header to a
-// non-tooltipped one, which would leak this text onto AV/AC/AT/PR/UI. A
-// native tooltip is scoped to this exact element by the browser itself.
+// non-tooltipped one (when CVSS Score was the only column with a text, it
+// leaked onto AV/AC/AT/PR/UI). A native tooltip is scoped to its exact
+// element by the browser itself.
 table.on("tableBuilt", () => {
   // Before the column-toggle checkboxes are built below, so their checked
   // state already reflects any columns a shared URL hid.
   restoreStateFromURL();
 
-  const titleEl = table.getColumn("cvss_score").getElement().querySelector(".tabulator-col-title");
-  if (titleEl) titleEl.title = CVSS_VERSION_TOOLTIP;
-
-  const bodExposedTitleEl = table.getColumn("bod_tier_exposed").getElement().querySelector(".tabulator-col-title");
-  if (bodExposedTitleEl) bodExposedTitleEl.title = bodTierTooltip(true);
-
-  const bodNotExposedTitleEl = table.getColumn("bod_tier_not_exposed").getElement().querySelector(".tabulator-col-title");
-  if (bodNotExposedTitleEl) bodNotExposedTitleEl.title = bodTierTooltip(false);
+  // Say on hover what each column is (see COLUMN_HELP). Most of a
+  // BOD 26-04 name is a link, and over a link the browser shows the link's
+  // own title, not the name's: so the link gets the column's text too,
+  // followed by what it already said about itself.
+  for (const [field, help] of Object.entries(COLUMN_HELP)) {
+    const helpTitleEl = table.getColumn(field).getElement().querySelector(".tabulator-col-title");
+    if (!helpTitleEl) continue;
+    helpTitleEl.title = help;
+    const link = helpTitleEl.querySelector("a[title]");
+    if (link) link.title = `${help}\n${link.title}`;
+  }
 
   // Lets a user hide columns they don't care about, on any screen size --
   // a manual alternative to Tabulator's own device-width-driven
@@ -941,6 +1043,10 @@ table.on("tableBuilt", () => {
     });
     label.appendChild(checkbox);
     label.appendChild(document.createTextNode(" " + col.getDefinition().title));
+    // The same hover text as on the column's name: the columns with an
+    // abbreviation for a name (EPSS, AV, AC, ...) start hidden, so this
+    // list is where a visitor first meets them.
+    if (COLUMN_HELP[field]) label.title = COLUMN_HELP[field];
     columnTogglePanel.appendChild(label);
   }
 
