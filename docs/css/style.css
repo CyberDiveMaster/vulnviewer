@@ -9,7 +9,7 @@ body {
 }
 
 /* Two rows. First: the name of the tool on the left, the ANTERAS logo in
-   the middle, the share icons and the feedback link on the right -- all
+   the middle, the share icons and the feedback links on the right -- all
    three standing on the same bottom line. Second (#header-sub): the
    one-line description, and the status on the right.
    The two outer columns are equal (1fr each): that is what keeps the logo
@@ -29,8 +29,8 @@ header h1 {
   margin: 0;
 }
 
-/* The right of the first row: the share icons, the feedback link under
-   them, both ending at the right edge. */
+/* The right of the first row: the share icons, the feedback links under
+   them, both rows ending at the right edge. */
 #header-links {
   justify-self: end;
   display: flex;
@@ -108,24 +108,35 @@ header h1 {
   fill: #05B34D;
 }
 
-/* Under the share icons. The X mark here is only a platform hint next to
-   the handle, at ~2/3 the share icons' size so it is not taken for one
-   more share button. */
-#contact-link {
+/* Under the share icons: the word, then one link per place to reach the
+   author, spaced like the share row. The marks here are only platform
+   hints next to the account names, at ~2/3 the share icons' size so they
+   are not taken for more share buttons. On a screen too narrow for one
+   line the last link drops to a second line, still ending at the right
+   edge. */
+#contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+#contact-links a {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.85rem;
   white-space: nowrap;
   color: CanvasText;
   text-decoration: none;
 }
 
-#contact-link:hover {
+#contact-links a:hover {
   text-decoration: underline;
 }
 
-#contact-link svg {
+#contact-links svg {
   height: 14px;
   width: 14px;
   display: block;
