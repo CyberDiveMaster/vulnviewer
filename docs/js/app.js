@@ -1151,29 +1151,46 @@ table.on("dataSorted", () => {
   updateURLFromState();
 });
 
-// Guard rail, not a hard technical limit -- the browser can build a CSV of
-// any size. This just keeps exports to something a spreadsheet-review
-// workflow can realistically use, and forces narrowing down (rather than
-// silently exporting the entire ~162k-row dataset) if filters are too broad.
-const MAX_CSV_EXPORT_ROWS = 5000;
+// No cap on how many rows can be exported. Until 2026-12-16 there was one
+// (5,000 rows) -- a guard against exporting the whole dataset by accident,
+// not a technical limit. Measured that day on the live page (240,095 rows,
+// desktop Edge): 5,000 rows take 0.1s, 50,000 about 1s, and all of them
+// 5-6s for a 40MB file (55MB with every column shown); about ten times as
+// long with the CPU throttled 4x.
+//
+// table.download() builds the whole file in one go, and the page cannot
+// repaint until it returns. So the button first says what is happening and
+// is switched off, and the download starts only once the browser has
+// painted that: two animation frames, because the first callback runs
+// before the paint and the second after it.
+//
+// The button stays off for a moment after the file has been handed to the
+// browser. Clicks made while the page was frozen are only delivered once
+// it is free again, and each would otherwise start the same export over.
+const exportButton = document.getElementById("export-csv");
+const EXPORT_BUTTON_LABEL = exportButton.textContent;   // "Export CSV", as index.html has it
+const EXPORT_BUTTON_BUSY_LABEL = "Exporting…";
 
-const exportStatus = document.getElementById("export-status");
+exportButton.addEventListener("click", () => {
+  // Hold the button at the width it has now, so the buttons beside it do
+  // not move while its label is different.
+  exportButton.style.width = `${exportButton.getBoundingClientRect().width}px`;
+  exportButton.disabled = true;
+  exportButton.textContent = EXPORT_BUTTON_BUSY_LABEL;
 
-document.getElementById("export-csv").addEventListener("click", () => {
-  // "active" = rows currently passing all header filters, in their current
-  // sort order -- not just the visible page. Same set download() would use.
-  const filteredCount = table.getDataCount("active");
-
-  if (filteredCount > MAX_CSV_EXPORT_ROWS) {
-    exportStatus.textContent =
-      `${filteredCount.toLocaleString()} rows match -- narrow filters to ${MAX_CSV_EXPORT_ROWS.toLocaleString()} or fewer to export.`;
-    exportStatus.classList.add("error");
-    return;
-  }
-
-  exportStatus.textContent = "";
-  exportStatus.classList.remove("error");
-  table.download("csv", "vulnviewer-export.csv");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    try {
+      // Exports the rows currently passing all header filters, in their
+      // current sort order -- not just the ones drawn on screen.
+      table.download("csv", "vulnviewer-export.csv");
+    } finally {
+      setTimeout(() => {
+        exportButton.textContent = EXPORT_BUTTON_LABEL;
+        exportButton.disabled = false;
+        exportButton.style.width = "";
+      }, 500);
+    }
+  }));
 });
 
 function parseJsonLines(text) {
