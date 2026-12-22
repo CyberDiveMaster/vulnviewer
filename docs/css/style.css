@@ -291,6 +291,155 @@ header h1 {
   background: rgba(128, 128, 128, 0.15);
 }
 
+/* >>> shared CVE list
+   The visitor's own list of CVE IDs: the chip that stands in the toolbar
+   while a list is applied, and the dialog the list is pasted into.
+   app.js shows the toolbar button that opens the dialog only when it
+   finds --cve-list-ready on the dialog: that is how it knows this
+   stylesheet is the version with these rules (see index.html).
+   Vulnrichment Viewer and KEV Cross-Catalog Viewer carry the same rules
+   between the two "shared CVE list" marks, character for character:
+   change them here, change them there. */
+
+/* The button and the chip stand in the toolbar, before Reset. (The two
+   [hidden] rules are there because display:flex would otherwise win over
+   the hidden attribute.) */
+#cve-list-controls[hidden],
+#cve-list-chip[hidden] {
+  display: none;
+}
+
+#cve-list-controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+/* Below 1200px there is no room for them in the toolbar's one line: the
+   sentence in the middle of it would be squeezed onto more and more lines
+   (measured 2026-12-22: at 768px, Vulnrichment Viewer's toolbar grew from
+   68px to 306px). There they take a line of their own under it, at the
+   right. For that the toolbar is allowed to wrap; what was in it before
+   fits on its first line at these widths, and so stays as it was. */
+@media (min-width: 700px) and (max-width: 1199px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  #cve-list-controls {
+    order: 1;
+    flex: 0 0 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Below 700px (a phone) the toolbar as it always was is already wider
+   than the screen. It is left exactly as it was: no button there, and
+   nothing in its place either (an empty item would still add a gap).
+   The chip does show, should a window with a list applied be made that
+   narrow: app.js puts has-list on the pair while there is a list. */
+@media (max-width: 699px) {
+  #cve-list-controls:not(.has-list) {
+    display: none;
+  }
+}
+
+/* The chip, in two parts: the list (opens the dialog again) and an x
+   (removes the list). */
+#cve-list-chip {
+  display: flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid #888;
+  border-radius: 999px;
+}
+
+#cve-list-chip button {
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  background: transparent;
+  color: CanvasText;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#cve-list-chip button:hover {
+  background: rgba(128, 128, 128, 0.25);
+}
+
+#cve-list-chip #cve-list-remove {
+  padding: 0.3rem 0.65rem 0.3rem 0.55rem;
+  border-left: 1px solid rgba(128, 128, 128, 0.6);
+}
+
+/* The dialog. Its padding is on the form, not on the dialog: a click on
+   the dialog element itself can then only be a click on the backdrop,
+   which closes it (see app.js). */
+#cve-list-dialog {
+  --cve-list-ready: 1;
+  width: min(40rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid #888;
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+#cve-list-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+#cve-list-form {
+  padding: 1rem 1.2rem;
+}
+
+#cve-list-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+#cve-list-form p {
+  margin: 0 0 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+#cve-list-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.6rem;
+  padding: 0.4rem 0.5rem;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+#cve-list-form #cve-list-summary {
+  font-weight: 600;
+}
+
+#cve-list-form #cve-list-privacy {
+  opacity: 0.7;
+}
+
+#cve-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#cve-list-actions-gap {
+  flex: 1;
+}
+/* <<< shared CVE list */
+
 
 #export-status {
   font-size: 0.85rem;

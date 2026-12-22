@@ -1193,6 +1193,234 @@ exportButton.addEventListener("click", () => {
   }));
 });
 
+// >>> shared CVE list
+// =====================================================================
+// The visitor's own list of CVE IDs
+//
+// "Paste CVE list" in the toolbar opens a dialog. Any text pasted there
+// (a scanner report, say) is searched for CVE IDs, and the table is then
+// limited to those CVEs -- on top of whatever the header filters do; they
+// are left alone. The list lives in this page only: it is not sent
+// anywhere, and it is not put in the link in the address bar.
+//
+// Vulnrichment Viewer and KEV Cross-Catalog Viewer carry the same code
+// between the two "shared CVE list" marks, character for character,
+// except for what sits between the "this page" marks: change the rest
+// here, change it there.
+// =====================================================================
+const cveListControlsEl = document.getElementById("cve-list-controls");
+const cveListOpenBtn = document.getElementById("cve-list-open");
+const cveListChipEl = document.getElementById("cve-list-chip");
+const cveListEditBtn = document.getElementById("cve-list-edit");
+const cveListRemoveBtn = document.getElementById("cve-list-remove");
+const cveListDialog = document.getElementById("cve-list-dialog");
+const cveListForm = document.getElementById("cve-list-form");
+const cveListInput = document.getElementById("cve-list-input");
+const cveListSummaryEl = document.getElementById("cve-list-summary");
+const cveListCopyBtn = document.getElementById("cve-list-copy-missing");
+const cveListCancelBtn = document.getElementById("cve-list-cancel");
+const cveListApplyBtn = document.getElementById("cve-list-apply");
+
+// Used only when all of it is there: the markup (index.html), its rules
+// (style.css sets --cve-list-ready on the dialog) and a browser that has
+// <dialog>. Right after a deploy this script can meet the previous
+// index.html or style.css in a returning visitor's browser (GitHub Pages
+// lets it keep each file for 10 minutes); the button then stays hidden.
+const cveListAvailable = Boolean(
+  cveListControlsEl && cveListOpenBtn && cveListChipEl && cveListEditBtn && cveListRemoveBtn
+  && cveListDialog && typeof cveListDialog.showModal === "function"
+  && cveListForm && cveListInput && cveListSummaryEl && cveListCopyBtn && cveListCancelBtn && cveListApplyBtn
+  && getComputedStyle(cveListDialog).getPropertyValue("--cve-list-ready").trim() === "1");
+
+// >>> this page
+// The order the table is put in when a list is applied: BOD 26-04 deadline
+// for a publicly exposed asset, most urgent first; within one deadline, the
+// most recently exploited first. (Tabulator takes the sorter that matters
+// most last.) null would leave the order as it is.
+const CVE_LIST_SORT = [{ column: "first_active_date", dir: "desc" }, { column: "bod_tier_exposed", dir: "asc" }];
+
+// After the counts in the dialog: why an ID may be missing from the table.
+const CVE_LIST_MISSING_NOTE = "Vulnrichment does not cover every CVE.";
+// <<< this page
+
+// A Set of CVE IDs while a list is applied, null otherwise. The filter is
+// attached to the table for good and keeps every row while there is no
+// list; Tabulator combines it with the header filters.
+let cveListIds = null;
+
+function cveListFilter(rowData) {
+  return !cveListIds || cveListIds.has(rowData.cve_id);
+}
+
+table.on("tableBuilt", () => table.addFilter(cveListFilter));
+
+// Every CVE ID in a text, each once, in the standard spelling and in the
+// order they first appear. Takes any letter case, the dashes that word
+// processors and PDFs put where a hyphen was, and underscores (file
+// names). An ID must not run on from a letter or a digit before it.
+const CVE_ID_RE = /(?:^|[^A-Za-z0-9])CVE[-_\u2010-\u2015\u2212\uFF0D](\d{4})[-_\u2010-\u2015\u2212\uFF0D](\d{4,})/gi;
+
+function extractCveIds(text) {
+  const ids = new Set();
+  for (const match of String(text).matchAll(CVE_ID_RE)) ids.add(`CVE-${match[1]}-${match[2]}`);
+  return Array.from(ids);
+}
+
+let knownIds = null;            // every CVE ID in the table's data; built when the dialog is first opened
+let dialogIds = [];             // the IDs in the dialog's text at the moment
+let dialogMissing = [];         // those of them that are not in the table's data
+let sortBeforeCveList = null;   // the sort order from before the list was applied
+
+function refreshCveListSummary() {
+  dialogIds = extractCveIds(cveListInput.value);
+  dialogMissing = dialogIds.filter((id) => !knownIds.has(id));
+  const total = dialogIds.length;
+  const missing = dialogMissing.length;
+  if (total === 0) {
+    cveListSummaryEl.textContent = cveListInput.value.trim() ? "No CVE IDs in this text." : "No CVE IDs yet.";
+  } else {
+    cveListSummaryEl.textContent = `${total.toLocaleString()} CVE ${total === 1 ? "ID" : "IDs"} found: `
+      + `${(total - missing).toLocaleString()} in this table, ${missing.toLocaleString()} not. ${CVE_LIST_MISSING_NOTE}`;
+  }
+  cveListApplyBtn.disabled = total === 0;
+  cveListCopyBtn.hidden = missing === 0;
+  cveListCopyBtn.textContent = `Copy the ${missing.toLocaleString()} not in this table`;
+}
+
+function openCveListDialog() {
+  if (!knownIds) knownIds = new Set(table.getData().map((row) => row.cve_id));
+  cveListInput.value = cveListIds ? Array.from(cveListIds).join("\n") : "";
+  refreshCveListSummary();
+  cveListDialog.showModal();
+  cveListInput.focus();
+}
+
+function sortersNow() {
+  return table.getSorters().map((s) => ({ column: s.field, dir: s.dir }));
+}
+
+// setSort() writes into the objects it is given (each column name becomes
+// the column itself), so it always gets copies: the lists passed here are
+// compared and used again.
+function setSorters(sorters) {
+  table.setSort(sorters.map((s) => ({ column: s.column, dir: s.dir })));
+}
+
+// The button while there is no list, the chip while there is one. (The
+// has-list class is for style.css: on a narrow screen the button is not
+// shown, but the chip is.)
+function refreshCveListChip() {
+  const applied = Boolean(cveListIds);
+  cveListOpenBtn.hidden = applied;
+  cveListChipEl.hidden = !applied;
+  cveListControlsEl.classList.toggle("has-list", applied);
+  if (!applied) return;
+  let found = 0;
+  for (const id of cveListIds) if (knownIds.has(id)) found++;
+  cveListEditBtn.textContent = `Your list: ${found.toLocaleString()} of ${cveListIds.size.toLocaleString()} found`;
+}
+
+// Limits the table to the CVEs of the list and puts it in CVE_LIST_SORT
+// order, in one refresh of the table. The header filters stay as they are.
+function applyCveList(ids) {
+  if (!cveListIds) sortBeforeCveList = sortersNow();
+  cveListIds = new Set(ids);
+  table.blockRedraw();
+  try {
+    table.refreshFilter();
+    if (CVE_LIST_SORT) setSorters(CVE_LIST_SORT);
+  } finally {
+    table.restoreRedraw();
+  }
+  refreshCveListChip();
+}
+
+// Back to every CVE. The sort order returns to what it was, unless the
+// visitor has chosen another one since.
+function removeCveList() {
+  if (!cveListIds) return;
+  cveListIds = null;
+  table.blockRedraw();
+  try {
+    table.refreshFilter();
+    if (CVE_LIST_SORT && JSON.stringify(sortersNow()) === JSON.stringify(CVE_LIST_SORT)) {
+      setSorters(sortBeforeCveList);
+    }
+  } finally {
+    table.restoreRedraw();
+  }
+  refreshCveListChip();
+}
+
+function copyText(text, done) {
+  // For a browser without the clipboard API, or one that refuses it: a
+  // selection inside the dialog, copied the old way.
+  const fallback = () => {
+    const holder = document.createElement("textarea");
+    holder.value = text;
+    cveListForm.appendChild(holder);
+    holder.select();
+    try {
+      if (document.execCommand("copy")) done();
+    } finally {
+      holder.remove();
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else {
+    fallback();
+  }
+}
+
+if (cveListAvailable) {
+  cveListOpenBtn.addEventListener("click", openCveListDialog);
+  cveListEditBtn.addEventListener("click", openCveListDialog);
+  cveListRemoveBtn.addEventListener("click", removeCveList);
+  cveListCancelBtn.addEventListener("click", () => cveListDialog.close());
+  // The dialog element itself is only ever hit on its backdrop (its
+  // padding is on the form inside it): a click there closes it.
+  cveListDialog.addEventListener("click", (e) => {
+    if (e.target === cveListDialog) cveListDialog.close();
+  });
+
+  // Counting as the text changes, but not on every keystroke of a paste
+  // that can be megabytes long.
+  let summaryTimer = 0;
+  cveListInput.addEventListener("input", () => {
+    clearTimeout(summaryTimer);
+    summaryTimer = setTimeout(refreshCveListSummary, 150);
+  });
+
+  cveListCopyBtn.addEventListener("click", () => {
+    copyText(dialogMissing.join("\n"), () => { cveListCopyBtn.textContent = "Copied"; });
+  });
+
+  cveListForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clearTimeout(summaryTimer);
+    refreshCveListSummary();   // the text may be newer than the last count
+    if (dialogIds.length === 0) return;
+    const ids = dialogIds;
+    cveListDialog.close();
+    // Narrowing the table can keep the page busy for a moment (Vulnrichment
+    // Viewer has 240,000 rows): let the browser paint the closed dialog
+    // first. Two frames, because the first callback runs before the paint.
+    requestAnimationFrame(() => requestAnimationFrame(() => applyCveList(ids)));
+  });
+
+  // The button is shown from the start, and switched on once the data is
+  // in (cveListReady).
+  cveListControlsEl.hidden = false;
+}
+
+// Called once the data is in the table: there is now something to check a
+// list against.
+function cveListReady() {
+  if (cveListAvailable) cveListOpenBtn.disabled = false;
+}
+// <<< shared CVE list
+
 function parseJsonLines(text) {
   const rows = [];
   for (const line of text.split("\n")) {
@@ -1260,6 +1488,7 @@ fetch("data/meta.json", { cache: "no-cache" })
     table.setData(rows).then(() => {
       table.clearAlert();
       initialLoadComplete = true;
+      cveListReady();
     });
   })
   .catch((err) => {

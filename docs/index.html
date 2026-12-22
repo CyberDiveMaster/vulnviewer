@@ -132,6 +132,23 @@
   <div class="toolbar">
     <span id="filter-count"></span>
     <span id="legend">&#x1F6A8; links to CISA's KEV catalog entry (active CVEs only). &#x1F50D; checks KEV Cross-Catalog Viewer for other catalogs.</span>
+    <!-- The visitor's own list of CVE IDs: the button opens the dialog
+         (further down). While a list is applied, the chip takes the
+         button's place: its first part opens the dialog again, the x
+         removes the list. All of it starts hidden, and app.js shows it
+         only after checking that style.css is the version with the rules
+         for the chip and the dialog. GitHub Pages lets a browser keep each
+         file for 10 minutes, so right after a deploy a returning visitor
+         can have this page with the previous script or stylesheet, and
+         the button would then open nothing, or an unstyled dialog. Same
+         arrangement as KEV Cross-Catalog Viewer's. -->
+    <span id="cve-list-controls" hidden>
+      <button id="cve-list-open" class="toolbar-btn" type="button" title="Paste a scanner report, or any text with CVE IDs in it, to see only those CVEs. Nothing leaves your browser." disabled>Paste CVE list…</button>
+      <span id="cve-list-chip" hidden>
+        <button type="button" id="cve-list-edit" title="See or change your list"></button>
+        <button type="button" id="cve-list-remove" title="Remove your list">×</button>
+      </span>
+    </span>
     <button id="reset-view-btn" class="toolbar-btn" type="button" title="Clear all filters, sorting, and column visibility">Reset</button>
     <div id="column-toggle-wrap">
       <button id="column-toggle-btn" class="toolbar-btn" type="button">Columns ▾</button>
@@ -141,6 +158,25 @@
     <span id="export-status"></span>
   </div>
   <div id="cve-table"></div>
+
+  <!-- The visitor's own list of CVE IDs: opened from the toolbar. Nothing
+       typed here leaves the page -- app.js only picks the CVE IDs out of
+       the text and limits the table to them. -->
+  <dialog id="cve-list-dialog" aria-labelledby="cve-list-title">
+    <form id="cve-list-form" method="dialog">
+      <h2 id="cve-list-title">Check your own CVE list</h2>
+      <p>Paste anything that contains CVE IDs: a scanner report, a spreadsheet column, an email. Only the CVE IDs are picked out of it. The table then shows only those CVEs, sorted by BOD 26-04 deadline with the most urgent first. Filters you have set still apply.</p>
+      <textarea id="cve-list-input" rows="9" spellcheck="false" autocomplete="off" aria-label="Text containing CVE IDs" placeholder="CVE-2026-12345, CVE-2025-67890 ..."></textarea>
+      <p id="cve-list-summary" aria-live="polite"></p>
+      <p id="cve-list-privacy">Your list stays in this browser tab. It is not sent anywhere, and it is not part of the link in the address bar.</p>
+      <div id="cve-list-actions">
+        <button type="button" id="cve-list-copy-missing" class="toolbar-btn" hidden></button>
+        <span id="cve-list-actions-gap"></span>
+        <button type="button" id="cve-list-cancel" class="toolbar-btn">Cancel</button>
+        <button type="submit" id="cve-list-apply" class="toolbar-btn" disabled>Show only these CVEs</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- The table itself is built by JavaScript, so to a crawler this page
        would otherwise be a title and one line of subtitle. This section
@@ -198,6 +234,13 @@
       column choices are encoded in the address bar, so any view you build
       can be shared as a link, and Export CSV writes exactly the rows
       currently showing.
+    </p>
+    <p>
+      <strong>Paste CVE list</strong> takes any text that contains CVE IDs,
+      such as a vulnerability scanner's report, and limits the table to
+      those CVEs, sorted by BOD 26-04 deadline with the most urgent first.
+      The list stays in your browser: it is not sent anywhere, and it is
+      not part of the link in the address bar.
     </p>
   </section>
 
