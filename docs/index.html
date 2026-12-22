@@ -168,7 +168,17 @@
       <p>Paste anything that contains CVE IDs: a scanner report, a spreadsheet column, an email. Only the CVE IDs are picked out of it. The table then shows only those CVEs, sorted by BOD 26-04 deadline with the most urgent first. Filters you have set still apply.</p>
       <textarea id="cve-list-input" rows="9" spellcheck="false" autocomplete="off" aria-label="Text containing CVE IDs" placeholder="CVE-2026-12345, CVE-2025-67890 ..."></textarea>
       <p id="cve-list-summary" aria-live="polite"></p>
-      <p id="cve-list-privacy">Your list stays in this browser tab. It is not sent anywhere, and it is not part of the link in the address bar.</p>
+      <!-- Where the list goes. The sentence written here holds whatever
+           app.js does. app.js adds the second one, into the empty span:
+           that the list becomes part of the link in the address bar (or,
+           for a list too long for that, that it stays in this tab). It is
+           left to app.js because a returning visitor's browser can still
+           hold the app.js from before the list went into the link (GitHub
+           Pages lets it keep a file for 10 minutes), and this page must
+           not then say that it does. The span is also how app.js knows
+           that it has this index.html, not the one that says the list is
+           not part of the link. -->
+      <p id="cve-list-privacy">Your list is not sent anywhere. <span id="cve-list-where"></span></p>
       <div id="cve-list-actions">
         <button type="button" id="cve-list-copy-missing" class="toolbar-btn" hidden></button>
         <span id="cve-list-actions-gap"></span>

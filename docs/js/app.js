@@ -1200,8 +1200,14 @@ exportButton.addEventListener("click", () => {
 // "Paste CVE list" in the toolbar opens a dialog. Any text pasted there
 // (a scanner report, say) is searched for CVE IDs, and the table is then
 // limited to those CVEs -- on top of whatever the header filters do; they
-// are left alone. The list lives in this page only: it is not sent
-// anywhere, and it is not put in the link in the address bar.
+// are left alone.
+//
+// The list is not sent anywhere. It is written after the # of the link in
+// the address bar, so that the link shows the same list to whoever opens
+// it, just as it shows them the same filters (see "The list in the link"
+// below). A browser does not send that part of a link to the site: the
+// list goes only to the people the link is given to. (As first published,
+// on 2026-12-22, the list was kept out of the link.)
 //
 // Vulnrichment Viewer and KEV Cross-Catalog Viewer carry the same code
 // between the two "shared CVE list" marks, character for character,
@@ -1220,6 +1226,7 @@ const cveListSummaryEl = document.getElementById("cve-list-summary");
 const cveListCopyBtn = document.getElementById("cve-list-copy-missing");
 const cveListCancelBtn = document.getElementById("cve-list-cancel");
 const cveListApplyBtn = document.getElementById("cve-list-apply");
+const cveListWhereEl = document.getElementById("cve-list-where");
 
 // Used only when all of it is there: the markup (index.html), its rules
 // (style.css sets --cve-list-ready on the dialog) and a browser that has
@@ -1232,6 +1239,14 @@ const cveListAvailable = Boolean(
   && cveListForm && cveListInput && cveListSummaryEl && cveListCopyBtn && cveListCancelBtn && cveListApplyBtn
   && getComputedStyle(cveListDialog).getPropertyValue("--cve-list-ready").trim() === "1");
 
+// Putting the list in the link came later, and is checked for on its own,
+// for the same reason. The index.html from before it says in the dialog
+// that the list is not part of the link: with that one, the list is then
+// kept out of the link, and a list in a link is not read. The index.html
+// that goes with this script leaves that sentence to this script (the
+// empty #cve-list-where).
+const cveListLinkAvailable = Boolean(cveListAvailable && cveListWhereEl);
+
 // >>> this page
 // The order the table is put in when a list is applied: BOD 26-04 deadline
 // for a publicly exposed asset, most urgent first; within one deadline, the
@@ -1241,12 +1256,18 @@ const CVE_LIST_SORT = [{ column: "first_active_date", dir: "desc" }, { column: "
 
 // After the counts in the dialog: why an ID may be missing from the table.
 const CVE_LIST_MISSING_NOTE = "Vulnrichment does not cover every CVE.";
+
+// Whether the link this page was opened with says how the table is sorted
+// (a list that came in the same link then leaves the order to it, and
+// CVE_LIST_SORT is not applied).
+const CVE_LIST_LINK_HAS_SORT = new URLSearchParams(location.search).has("state");
 // <<< this page
 
 // A Set of CVE IDs while a list is applied, null otherwise. The filter is
 // attached to the table for good and keeps every row while there is no
 // list; Tabulator combines it with the header filters.
 let cveListIds = null;
+let cveListInLink = false;      // whether that list is also written into the link
 
 function cveListFilter(rowData) {
   return !cveListIds || cveListIds.has(rowData.cve_id);
@@ -1266,14 +1287,156 @@ function extractCveIds(text) {
   return Array.from(ids);
 }
 
-let knownIds = null;            // every CVE ID in the table's data; built when the dialog is first opened
+// ---- The list in the link ------------------------------------------------
+// Written after the # of the link, as "#cves=<list>~<check>".
+//
+// <list>: the IDs by year, the years joined by "~". A year is "2024-" and
+// then its numbers, smallest first, joined by ".": the first number as it
+// is, each later one as its distance from the one before, all in base 36.
+// CVE-2024-3400, CVE-2024-21887 and CVE-2026-0708 make
+// "2024-2mg.e9j~2026-jo". Only characters that nothing has to escape in a
+// link, and far fewer of them: measured on the two viewers' data
+// (2026-12-22), 100 IDs with numbers close to each other take 222 to 279
+// characters and 1,000 IDs about 2,500, where the IDs spelled out take
+// 1,400 and 14,000. (A number written with more zeros in front than an
+// ID has, as in CVE-2024-00123, keeps them: each is a "0" in front of its
+// step.)
+//
+// <check>: 4 characters worked out from <list>. A link that was cut off
+// or changed on its way does not pass, and is then not applied at all:
+// part of a list would look like the answer for the whole of it.
+//
+// A link written by hand may spell the IDs out instead
+// ("#cves=CVE-2024-3400,CVE-2026-0708"). Those carry no check.
+const CVE_LIST_LINK_KEY = "cves";
+const CVE_LIST_LINK_MAX = 1000;   // the most IDs a list may have to be put in the link
+
+function cveListCheck(list) {
+  let sum = 0;
+  for (let i = 0; i < list.length; i++) sum = (sum * 31 + list.charCodeAt(i)) % 1679616;   // 36^4
+  return sum.toString(36).padStart(4, "0");
+}
+
+// "" when there is nothing to write. (A number of 16 digits or more is
+// left out: no CVE ID is that long, and it could not be counted exactly.)
+function encodeCveList(ids) {
+  const byYear = new Map();
+  for (const id of ids) {
+    const m = /^CVE-(\d{4})-(\d{4,15})$/.exec(id);
+    if (!m) continue;
+    const n = Number(m[2]);
+    const zeros = m[2].length - String(n).padStart(4, "0").length;   // more zeros in front than the ID has
+    if (!byYear.has(m[1])) byYear.set(m[1], []);
+    byYear.get(m[1]).push({ n, zeros });
+  }
+  if (byYear.size === 0) return "";
+  const list = Array.from(byYear.keys()).sort().map((year) => {
+    let before = 0;
+    const steps = byYear.get(year).sort((a, b) => a.n - b.n || a.zeros - b.zeros).map(({ n, zeros }) => {
+      const step = "0".repeat(zeros) + (n - before).toString(36);
+      before = n;
+      return step;
+    });
+    return `${year}-${steps.join(".")}`;
+  }).join("~");
+  return `${list}~${cveListCheck(list)}`;
+}
+
+// The IDs of a list as a link has it, or null when it is not whole.
+function decodeCveList(value) {
+  if (/^\s*CVE/i.test(value)) {
+    const spelled = extractCveIds(value);
+    return spelled.length ? spelled : null;
+  }
+  const text = value.trim().toLowerCase();
+  const cut = text.lastIndexOf("~");
+  if (cut < 1 || cveListCheck(text.slice(0, cut)) !== text.slice(cut + 1)) return null;
+  const ids = [];
+  for (const group of text.slice(0, cut).split("~")) {
+    const m = /^(\d{4})-([0-9a-z]+(?:\.[0-9a-z]+)*)$/.exec(group);
+    if (!m) return null;
+    let n = 0;
+    for (const step of m[2].split(".")) {
+      // A step of nothing but zeros is 0, with one zero fewer in front.
+      const zeros = /^0+$/.test(step) ? step.length - 1 : step.length - step.replace(/^0+/, "").length;
+      n += parseInt(step.slice(zeros), 36);
+      if (!Number.isSafeInteger(n)) return null;
+      ids.push(`CVE-${m[1]}-${"0".repeat(zeros)}${String(n).padStart(4, "0")}`);
+    }
+  }
+  return ids;
+}
+
+// What the link says about a list: null (nothing), { ids } or
+// { damaged: true }.
+function readCveListFromUrl() {
+  const prefix = `#${CVE_LIST_LINK_KEY}=`;
+  if (!location.hash.startsWith(prefix)) return null;
+  let ids = null;
+  try {
+    ids = decodeCveList(decodeURIComponent(location.hash.slice(prefix.length)));
+  } catch (err) {
+    // not even text: damaged
+  }
+  return ids ? { ids } : { damaged: true };
+}
+
+// Puts the list into the link, or takes it out. The rest of the link (the
+// view: filters, sort order, columns) is not touched here, and the code
+// that writes the view leaves the part after # as it finds it.
+function writeCveListToUrl(value) {
+  const url = new URL(location.href);
+  if (!value && !url.hash.startsWith(`#${CVE_LIST_LINK_KEY}=`)) return;   // nothing of ours there
+  url.hash = value ? `${CVE_LIST_LINK_KEY}=${value}` : "";
+  history.replaceState(null, "", url);
+}
+
+let cveListRows = null;         // the table's data, as the page handed it over (see cveListReady)
+let knownIds = null;            // every CVE ID in it; built when first needed (cveListKnown)
 let dialogIds = [];             // the IDs in the dialog's text at the moment
 let dialogMissing = [];         // those of them that are not in the table's data
 let sortBeforeCveList = null;   // the sort order from before the list was applied
+let cveListLinkDamaged = false; // the link the page was opened with has a list that is not whole
+
+// Every CVE ID in the table's data. Read from the rows the page loaded,
+// not from table.getData(): that one hands out a copy of every row, which
+// on Vulnrichment Viewer's 240,000 rows took 4 seconds, where this takes
+// about 0.1 (measured 2026-12-22). Those 4 seconds used to pass between
+// the first press of "Paste CVE list" and the dialog.
+function cveListKnown() {
+  if (!knownIds) knownIds = new Set(cveListRows.map((row) => row.cve_id));
+  return knownIds;
+}
+
+// In the dialog, after index.html's "Your list is not sent anywhere.":
+// where the list does go.
+const CVE_LIST_IN_LINK_NOTE = "It becomes part of the link in the address bar, which the Share buttons also use: "
+  + "whoever gets the link sees the list.";
+const CVE_LIST_NOT_IN_LINK_NOTE = `It is too long to put in the link (a link carries up to ${CVE_LIST_LINK_MAX.toLocaleString()} CVE IDs), `
+  + "so it stays in this browser tab only.";
+const CVE_LIST_LINK_DAMAGED = "The CVE list in this link is damaged or cut off, so it was not applied. "
+  + "Ask for the link again, or paste the list here.";
+
+// A list in the link the page is opened with is taken before the data
+// arrives: the table is then limited to it from its first drawing on. The
+// chip follows once the data is in (cveListReady). Until then nothing else
+// can have set a list -- the button is still off.
+function takeCveListFromUrl() {
+  const linked = cveListLinkAvailable ? readCveListFromUrl() : null;
+  cveListIds = linked && linked.ids ? new Set(linked.ids) : null;
+  cveListInLink = Boolean(cveListIds);
+  cveListLinkDamaged = Boolean(linked && linked.damaged);
+}
+
+takeCveListFromUrl();
 
 function refreshCveListSummary() {
   dialogIds = extractCveIds(cveListInput.value);
-  dialogMissing = dialogIds.filter((id) => !knownIds.has(id));
+  // The table's IDs are only asked for once there is an ID to look up: the
+  // dialog itself then opens at once, and the moment it takes to collect
+  // them (see cveListKnown) falls where text has just been pasted.
+  const known = dialogIds.length ? cveListKnown() : null;
+  dialogMissing = known ? dialogIds.filter((id) => !known.has(id)) : [];
   const total = dialogIds.length;
   const missing = dialogMissing.length;
   if (total === 0) {
@@ -1285,14 +1448,23 @@ function refreshCveListSummary() {
   cveListApplyBtn.disabled = total === 0;
   cveListCopyBtn.hidden = missing === 0;
   cveListCopyBtn.textContent = `Copy the ${missing.toLocaleString()} not in this table`;
+  if (cveListLinkAvailable) {
+    cveListWhereEl.textContent = total > CVE_LIST_LINK_MAX ? CVE_LIST_NOT_IN_LINK_NOTE : CVE_LIST_IN_LINK_NOTE;
+  }
 }
 
 function openCveListDialog() {
-  if (!knownIds) knownIds = new Set(table.getData().map((row) => row.cve_id));
   cveListInput.value = cveListIds ? Array.from(cveListIds).join("\n") : "";
   refreshCveListSummary();
   cveListDialog.showModal();
   cveListInput.focus();
+}
+
+// A link with a list that is not whole: said in the dialog, where a list
+// can be pasted in its place. The table shows every CVE.
+function showDamagedCveListLink() {
+  if (!cveListDialog.open) openCveListDialog();
+  cveListSummaryEl.textContent = CVE_LIST_LINK_DAMAGED;
 }
 
 function sortersNow() {
@@ -1308,23 +1480,33 @@ function setSorters(sorters) {
 
 // The button while there is no list, the chip while there is one. (The
 // has-list class is for style.css: on a narrow screen the button is not
-// shown, but the chip is.)
+// shown, but the chip is.) The chip says where the list is: "List in
+// link" while the link carries it -- which is also what someone who
+// opened such a link reads -- and "Your list" while it is in this page
+// only (a list too long for a link).
 function refreshCveListChip() {
   const applied = Boolean(cveListIds);
   cveListOpenBtn.hidden = applied;
   cveListChipEl.hidden = !applied;
   cveListControlsEl.classList.toggle("has-list", applied);
   if (!applied) return;
+  const known = cveListKnown();
   let found = 0;
-  for (const id of cveListIds) if (knownIds.has(id)) found++;
-  cveListEditBtn.textContent = `Your list: ${found.toLocaleString()} of ${cveListIds.size.toLocaleString()} found`;
+  for (const id of cveListIds) if (known.has(id)) found++;
+  cveListEditBtn.textContent = `${cveListInLink ? "List in link" : "Your list"}: `
+    + `${found.toLocaleString()} of ${cveListIds.size.toLocaleString()} found`;
 }
 
 // Limits the table to the CVEs of the list and puts it in CVE_LIST_SORT
 // order, in one refresh of the table. The header filters stay as they are.
-function applyCveList(ids) {
+// The list is also written into the link, unless it is too long for one
+// (a list that was in the link is then taken out). fromLink: the list was
+// read from the link, which is left as it is.
+function applyCveList(ids, fromLink) {
   if (!cveListIds) sortBeforeCveList = sortersNow();
   cveListIds = new Set(ids);
+  const forLink = !fromLink && cveListLinkAvailable && cveListIds.size <= CVE_LIST_LINK_MAX ? encodeCveList(cveListIds) : "";
+  cveListInLink = Boolean(fromLink) || forLink !== "";
   table.blockRedraw();
   try {
     table.refreshFilter();
@@ -1333,23 +1515,27 @@ function applyCveList(ids) {
     table.restoreRedraw();
   }
   refreshCveListChip();
+  if (!fromLink) writeCveListToUrl(forLink);
 }
 
-// Back to every CVE. The sort order returns to what it was, unless the
-// visitor has chosen another one since.
+// Back to every CVE, and the list out of the link. The sort order returns
+// to what it was, unless the visitor has chosen another one since. (For a
+// list that came in a link there is no "what it was": the order stays.)
 function removeCveList() {
   if (!cveListIds) return;
   cveListIds = null;
+  cveListInLink = false;
   table.blockRedraw();
   try {
     table.refreshFilter();
-    if (CVE_LIST_SORT && JSON.stringify(sortersNow()) === JSON.stringify(CVE_LIST_SORT)) {
+    if (CVE_LIST_SORT && sortBeforeCveList && JSON.stringify(sortersNow()) === JSON.stringify(CVE_LIST_SORT)) {
       setSorters(sortBeforeCveList);
     }
   } finally {
     table.restoreRedraw();
   }
   refreshCveListChip();
+  writeCveListToUrl("");
 }
 
 function copyText(text, done) {
@@ -1409,15 +1595,45 @@ if (cveListAvailable) {
     requestAnimationFrame(() => requestAnimationFrame(() => applyCveList(ids)));
   });
 
+  if (cveListLinkAvailable) {
+    // The part of the link after # changed while the page stayed: the
+    // visitor opened another link to this page, or edited the address.
+    // (Not this script's own writing of it: replaceState does not come
+    // here.)
+    window.addEventListener("hashchange", () => {
+      if (!cveListRows) {   // the data is not in yet: as when the page was opened
+        takeCveListFromUrl();
+        return;
+      }
+      const linked = readCveListFromUrl();
+      if (linked && linked.ids) applyCveList(linked.ids, true);
+      else if (linked) showDamagedCveListLink();
+      else if (cveListInLink) removeCveList();
+    });
+  }
+
   // The button is shown from the start, and switched on once the data is
   // in (cveListReady).
   cveListControlsEl.hidden = false;
 }
 
-// Called once the data is in the table: there is now something to check a
-// list against.
-function cveListReady() {
-  if (cveListAvailable) cveListOpenBtn.disabled = false;
+// Called once the data is in the table, with the rows that were loaded:
+// there is now something to check a list against.
+function cveListReady(rows) {
+  if (!cveListAvailable) return;
+  cveListRows = rows;
+  cveListOpenBtn.disabled = false;
+  if (cveListIds) {
+    // A list that came in the link (takeCveListFromUrl): the table is
+    // already limited to it.
+    if (CVE_LIST_SORT && !CVE_LIST_LINK_HAS_SORT) {
+      sortBeforeCveList = sortersNow();
+      setSorters(CVE_LIST_SORT);
+    }
+    refreshCveListChip();
+  } else if (cveListLinkDamaged) {
+    showDamagedCveListLink();
+  }
 }
 // <<< shared CVE list
 
@@ -1488,7 +1704,7 @@ fetch("data/meta.json", { cache: "no-cache" })
     table.setData(rows).then(() => {
       table.clearAlert();
       initialLoadComplete = true;
-      cveListReady();
+      cveListReady(rows);
     });
   })
   .catch((err) => {
