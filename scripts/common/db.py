@@ -103,8 +103,29 @@ def init_schema(conn):
     # mining these other columns come from.
     _ensure_column(conn, "cve", "epss_score", "REAL")
     _ensure_column(conn, "cve", "epss_percentile", "REAL")
+    _clear_cvss_left_behind(conn)
     meta_set(conn, "schema_version", SCHEMA_VERSION)
     conn.commit()
+
+
+def _clear_cvss_left_behind(conn):
+    """The CVSS columns of a cve row are a copy of that CVE's primary row in
+    cve_cvss. Until 2026-12-22 upsert_cve_snapshot() refreshed the copy only
+    when the record had a CVSS, so a record that lost its CVSS kept the last
+    one: on 2026-12-21 the published data had 107 such rows, 105 of them
+    rejected CVEs, each showing a score its Vulnrichment JSON no longer has.
+
+    upsert_cve_snapshot() now always writes the copy. This puts right the
+    rows left behind before that -- otherwise they would stay as they are
+    until their record next changes, which for a rejected CVE may be never.
+    cve_cvss itself was always replaced with what the record has, so "no row
+    there" is the test. Once those rows are fixed this changes nothing."""
+    conn.execute(
+        """UPDATE cve
+              SET cvss_vector=NULL, cvss_score=NULL, cvss_severity=NULL, cvss_version=NULL, cvss_source=NULL
+            WHERE (cvss_score IS NOT NULL OR cvss_vector IS NOT NULL)
+              AND NOT EXISTS (SELECT 1 FROM cve_cvss WHERE cve_cvss.cve_id = cve.cve_id)"""
+    )
 
 
 def _ensure_column(conn, table, column, coltype):
@@ -188,15 +209,21 @@ def upsert_cve_snapshot(conn, parsed):
             ),
         )
 
-    if primary is not None:
-        conn.execute(
-            """UPDATE cve SET cvss_vector=?, cvss_score=?, cvss_severity=?, cvss_version=?, cvss_source=?
-               WHERE cve_id=?""",
-            (
-                primary["vector"], primary["base_score"], primary["base_severity"],
-                primary["version"], primary["source"], parsed["cve_id"],
-            ),
-        )
+    # Written every time, also when the record has no CVSS (any more). Until
+    # 2026-12-22 these columns were only set when there was a score to set,
+    # so a record that lost its score -- most often because the CVE was
+    # rejected -- went on showing the last one it had (see
+    # _clear_cvss_left_behind).
+    blank = {"vector": None, "base_score": None, "base_severity": None, "version": None, "source": None}
+    shown = primary if primary is not None else blank
+    conn.execute(
+        """UPDATE cve SET cvss_vector=?, cvss_score=?, cvss_severity=?, cvss_version=?, cvss_source=?
+           WHERE cve_id=?""",
+        (
+            shown["vector"], shown["base_score"], shown["base_severity"],
+            shown["version"], shown["source"], parsed["cve_id"],
+        ),
+    )
 
 
 def _pick_primary_cvss(cvss_list):
