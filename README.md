@@ -1,5 +1,9 @@
 # vulnviewer
 
+公開サイトの名前は **VulnRichX**（2026-12 に「Vulnrichment Viewer」から改名。
+リポジトリ名と URL は変えていない）。姉妹サイトの「KEV Cross-Catalog Viewer」も
+同じときに **CrossKEV** に改名した。
+
 CISA [Vulnrichment](https://github.com/cisagov/vulnrichment) データセットの軽量ビューワー。
 サーバ不要（GitHub Actions + GitHub Pages + クライアントサイドJSのみ）で、
 CVE ID / CVSS値 / Exploitation / Automatable / Technical Impact / CVSS Vector /

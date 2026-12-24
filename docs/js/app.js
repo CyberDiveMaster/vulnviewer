@@ -200,7 +200,7 @@ function exploitationFormatter(cell) {
   // already lists.
   const kevsUrl = buildKevsCrossCatalogUrl(cveId);
   html += ` <a href="${kevsUrl}" target="_blank" rel="noopener" ` +
-    `class="vulnrichment-link kevs-link" title="Check KEV Cross-Catalog Viewer for this CVE">&#x1F50D;</a>`;
+    `class="vulnrichment-link kevs-link" title="Check CrossKEV for this CVE">&#x1F50D;</a>`;
   return html;
 }
 
@@ -476,7 +476,7 @@ function dateRangeEmptyCheck(value) {
 // below). "\n" starts a new line in the tooltip.
 //
 // Between the two "shared column help" marks is the wording for the
-// columns KEV Cross-Catalog Viewer has too. That page carries the same
+// columns CrossKEV has too. That page carries the same
 // lines, character for character: change them here, change them there.
 // >>> shared column help
 const HELP_CVE_ID = "The CVE identifier. Links to the CVE record on cve.org.";
@@ -521,7 +521,7 @@ const HELP_PRODUCT = "The affected product. Long values are cut short: rest the 
   + 'In the filter, | means "or": fortios|pan-os matches either.';
 // <<< shared column help
 
-// The columns only this page has. KEV Cross-Catalog Viewer has a Days
+// The columns only this page has. CrossKEV has a Days
 // column too, but it counts to a different date (its First Listed), so the
 // wording there differs in exactly that.
 // The three SSVC lines follow the definitions of the decision points
@@ -683,7 +683,7 @@ function bodTierFormatter(cell) {
 const BOD_DIRECTIVE_URL = "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk";
 
 // A column name that is, as a whole, a link out to a reference page (EPSS).
-// Same function as KEV Cross-Catalog Viewer's. The link fills the whole
+// Same function as CrossKEV's. The link fills the whole
 // title, so the column's hover text (see COLUMN_HELP) has to sit on the
 // link itself to be seen at all. stopPropagation keeps a click on the link
 // from also sorting the column.
@@ -1092,7 +1092,7 @@ document.getElementById("reset-view-btn").addEventListener("click", () => {
 // ahead of time) so sharing also carries along whatever filtered/sorted
 // view is currently active via ?state=, same link a user would get from
 // the address bar itself.
-const SHARE_TEXT = "Vulnrichment Viewer -- filter CISA's Vulnrichment CVE data by exploitation status and CVSS, with BOD 26-04 remediation deadlines.";
+const SHARE_TEXT = "VulnRichX -- filter CISA's Vulnrichment CVE data by exploitation status and CVSS, with BOD 26-04 remediation deadlines.";
 
 function setupShareLink(id, buildUrl) {
   const el = document.getElementById(id);
@@ -1209,7 +1209,7 @@ exportButton.addEventListener("click", () => {
 // list goes only to the people the link is given to. (As first published,
 // on 2026-12-22, the list was kept out of the link.)
 //
-// Vulnrichment Viewer and KEV Cross-Catalog Viewer carry the same code
+// VulnRichX and CrossKEV carry the same code
 // between the two "shared CVE list" marks, character for character,
 // except for what sits between the "this page" marks: change the rest
 // here, change it there.
@@ -1400,7 +1400,7 @@ let cveListLinkDamaged = false; // the link the page was opened with has a list 
 
 // Every CVE ID in the table's data. Read from the rows the page loaded,
 // not from table.getData(): that one hands out a copy of every row, which
-// on Vulnrichment Viewer's 240,000 rows took 4 seconds, where this takes
+// on VulnRichX's 240,000 rows took 4 seconds, where this takes
 // about 0.1 (measured 2026-12-22). Those 4 seconds used to pass between
 // the first press of "Paste CVE list" and the dialog.
 function cveListKnown() {

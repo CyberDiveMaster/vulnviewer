@@ -7,34 +7,38 @@
        this tool; the keywords after the dash are what someone actually
        types into a search box. og:title/twitter:title below deliberately
        keep the short form -- a share card wants a name, not a keyword
-       list. Matches KEV Cross-Catalog Viewer's own title pattern. -->
-  <title>Vulnrichment Viewer — CISA Vulnrichment CVE Data, Searchable</title>
-  <meta name="description" content="A free, serverless viewer for CISA's Vulnrichment CVE data. Filter and sort by CVSS score, Exploitation/Automatable/Technical Impact (SSVC), CVSS vector components (AV/AC/AT/PR/UI), vendor, product, and CWE, and see how many days it took a CVE to go from published to actively exploited.">
+       list. Matches CrossKEV's own title pattern. -->
+  <title>VulnRichX — CISA Vulnrichment CVE Data, Searchable</title>
+  <!-- The page was called "Vulnrichment Viewer" until 2026-12. The old
+       name stays here and in the h1's tooltip, so that a search for it
+       still leads to this page and a returning visitor can tell it is the
+       same tool. -->
+  <meta name="description" content="VulnRichX (formerly Vulnrichment Viewer) is a free, serverless viewer for CISA's Vulnrichment CVE data. Filter and sort by CVSS score, Exploitation/Automatable/Technical Impact (SSVC), CVSS vector components (AV/AC/AT/PR/UI), vendor, product, and CWE, and see how many days it took a CVE to go from published to actively exploited.">
   <meta name="google-site-verification" content="hh3LLVk915X9uakXYwwQI4HN3u9Y3BLXL_o_gDPvIO8" />
   <link rel="canonical" href="https://cyberdivemaster.github.io/vulnviewer/">
 
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Vulnrichment Viewer">
+  <meta property="og:title" content="VulnRichX — explore CISA Vulnrichment, with BOD 26-04 deadlines">
   <meta property="og:description" content="A free, serverless viewer for CISA's Vulnrichment CVE data -- filter and sort by CVSS, SSVC Exploitation status, CVSS vector components, vendor/product, and CWE.">
   <meta property="og:url" content="https://cyberdivemaster.github.io/vulnviewer/">
   <!-- The picture shown with a shared link. 1200x630 (the 1.91:1 Facebook
        asks for), drawn from this page's own name and subtitle and four
        rows of the table as they stood on the day it was made. It is not
        regenerated when the data changes. Scrapers need the absolute URL.
-       Same arrangement as KEV Cross-Catalog Viewer's. -->
+       Same arrangement as CrossKEV's. -->
   <meta property="og:image" content="https://cyberdivemaster.github.io/vulnviewer/images/og-image.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Vulnrichment Viewer: a table of CVEs with CISA's Exploitation, Automatable and Technical Impact assessments and each CVE's BOD 26-04 remediation deadline.">
+  <meta property="og:image:alt" content="VulnRichX: a table of CVEs with CISA's Exploitation, Automatable and Technical Impact assessments and each CVE's BOD 26-04 remediation deadline.">
   <!-- summary_large_image is X's card that shows the picture across the
        full width; summary, used here until the picture existed, shows only
        a small square one. -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Vulnrichment Viewer">
+  <meta name="twitter:title" content="VulnRichX — explore CISA Vulnrichment, with BOD 26-04 deadlines">
   <meta name="twitter:description" content="A free, serverless viewer for CISA's Vulnrichment CVE data -- filter and sort by CVSS, SSVC Exploitation status, CVSS vector components, vendor/product, and CWE.">
   <meta name="twitter:image" content="https://cyberdivemaster.github.io/vulnviewer/images/og-image.png">
-  <meta name="twitter:image:alt" content="Vulnrichment Viewer: a table of CVEs with CISA's Exploitation, Automatable and Technical Impact assessments and each CVE's BOD 26-04 remediation deadline.">
+  <meta name="twitter:image:alt" content="VulnRichX: a table of CVEs with CISA's Exploitation, Automatable and Technical Impact assessments and each CVE's BOD 26-04 remediation deadline.">
 
   <link href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/css/tabulator.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" rel="stylesheet">
@@ -46,9 +50,8 @@
          the middle, and on the right the share icons with the feedback
          link under them. Logo, icons and link were in a footer until
          2026-12-15, where nobody saw them without scrolling past the
-         table and the text below it. Same arrangement as KEV
-         Cross-Catalog Viewer's. -->
-    <h1>Vulnrichment Viewer</h1>
+         table and the text below it. Same arrangement as CrossKEV's. -->
+    <h1 title="Formerly Vulnrichment Viewer">VulnRichX</h1>
     <a id="anteras-link" href="https://www.macnica.co.jp/go/anteras-asm-en.html" target="_blank" rel="noopener" title="Macnica ANTERAS">
       <img src="images/anteras-logo.png" alt="Macnica ANTERAS" id="anteras-logo">
       <!-- With the logo above it this reads "ANTERAS Attack Surface
@@ -131,7 +134,7 @@
   </header>
   <div class="toolbar">
     <span id="filter-count"></span>
-    <span id="legend">&#x1F6A8; links to CISA's KEV catalog entry (active CVEs only). &#x1F50D; checks KEV Cross-Catalog Viewer for other catalogs.</span>
+    <span id="legend">&#x1F6A8; links to CISA's KEV catalog entry (active CVEs only). &#x1F50D; checks CrossKEV for other catalogs.</span>
     <!-- The visitor's own list of CVE IDs: the button opens the dialog
          (further down). While a list is applied, the chip takes the
          button's place: its first part opens the dialog again, the x
@@ -141,7 +144,7 @@
          file for 10 minutes, so right after a deploy a returning visitor
          can have this page with the previous script or stylesheet, and
          the button would then open nothing, or an unstyled dialog. Same
-         arrangement as KEV Cross-Catalog Viewer's. -->
+         arrangement as CrossKEV's. -->
     <span id="cve-list-controls" hidden>
       <button id="cve-list-open" class="toolbar-btn" type="button" title="Paste a scanner report, or any text with CVE IDs in it, to see only those CVEs. Nothing leaves your browser." disabled>Paste CVE list…</button>
       <span id="cve-list-chip" hidden>
@@ -220,9 +223,9 @@
       <li><strong>EPSS</strong> &mdash; FIRST.org's daily exploit-probability
         score and percentile, synced on its own schedule since it's a
         different data source from Vulnrichment.</li>
-      <li><strong>KEV Cross-Catalog Viewer link</strong> &mdash; every
+      <li><strong>CrossKEV link</strong> &mdash; every
         Exploitation value links out to check whether CISA hasn't (yet)
-        flagged a CVE active but another catalog (ENISA, CIRCL, Previdian,
+        flagged a CVE active but another catalog (ENISA, CIRCL, Shadowserver,
         VulnCheck) already lists it as exploited.</li>
     </ul>
 
@@ -249,8 +252,16 @@
       <strong>Paste CVE list</strong> takes any text that contains CVE IDs,
       such as a vulnerability scanner's report, and limits the table to
       those CVEs, sorted by BOD 26-04 deadline with the most urgent first.
-      The list stays in your browser: it is not sent anywhere, and it is
-      not part of the link in the address bar.
+      The list is not sent anywhere. It becomes part of the link in the
+      address bar, which the Share buttons also use: whoever gets the link
+      sees the list.
+    </p>
+    <!-- The old name, in text a visitor and a crawler can both read: someone
+         searching for it should still land here. -->
+    <p>
+      VulnRichX was called <strong>Vulnrichment Viewer</strong> until
+      December 2026. Its address has not changed, so existing links and
+      bookmarks keep working.
     </p>
   </section>
 
