@@ -42,6 +42,49 @@ DEFAULT_META_PATH = PROJECT_ROOT / "docs" / "data" / "meta.json"
 NUM_SHARDS = 12
 
 
+# What goes into the shards: only what the frontend reads (docs/js/app.js).
+# build_rows() still collects everything, and the database keeps it all; the
+# rest just isn't shipped to every visitor. Measured on the published data
+# of 2026-12-23 (245,188 rows): cvss_all, vendor_product, date_reserved,
+# epss_percentile, kev_reference and cvss_source were 39% of the bytes, and
+# the page reads none of them. Leaving them out, together with the keys
+# that have no value (see public_row), took the shards from 242MB to 122MB
+# (gzipped, as they travel: 23.9MB to 15.5MB) with every remaining value
+# unchanged.
+PUBLIC_FIELDS = (
+    "cve_id", "state", "date_published", "date_updated",
+    "cvss_vector", "cvss_score", "cvss_severity", "cvss_version",
+    "epss_score", "exploitation", "automatable", "technical_impact",
+    "vendor", "product", "cwe", "cwe_ids",
+    "kev_date_added", "first_active_date", "days_publish_to_active",
+    "raw_file_path",
+)
+
+
+def public_row(row):
+    """One CVE as it is written to its shard: the fields the frontend reads,
+    and of those only the ones that have a value.
+
+    A missing key means "no value" -- the frontend puts null back for every
+    field it knows (completeRow() in docs/js/app.js), so a row looks the same
+    to the table whether the key was written as null or left out. Only
+    None, "" and [] count as no value; 0 is a value and stays (an EPSS score
+    of 0.0, a CVE that was exploited 0 days after it was published).
+
+    "state" is written only when it is not the ordinary "PUBLISHED" (the
+    page doesn't read it; it stays so that a REJECTED record can still be
+    told apart in the published data)."""
+    out = {}
+    for key in PUBLIC_FIELDS:
+        value = row.get(key)
+        if value is None or value == "" or value == []:
+            continue
+        if key == "state" and value == "PUBLISHED":
+            continue
+        out[key] = value
+    return out
+
+
 def shard_for(cve_id):
     return int(hashlib.sha1(cve_id.encode("utf-8")).hexdigest(), 16) % NUM_SHARDS
 
@@ -138,7 +181,7 @@ def main():
         path = args.output_dir / f"cves-{i}.jsonl"
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             for row in shard_rows:
-                f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
+                f.write(json.dumps(public_row(row), ensure_ascii=False, separators=(",", ":")))
                 f.write("\n")
         total_bytes += path.stat().st_size
 

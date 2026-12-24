@@ -1637,10 +1637,64 @@ function cveListReady(rows) {
 }
 // <<< shared CVE list
 
+// A shard line carries only the keys that have a value (see public_row in
+// scripts/export_json.py): a CVE with no CVSS has no cvss_* keys at all, and
+// only an actively exploited one has first_active_date. completeRow() turns
+// such a line into the row the table works with: every key this page reads,
+// always in the same order, with the empty value the page has always seen
+// where the line had nothing (null; "" for the three text columns; an empty
+// list for cwe_ids). So nothing below has to care whether a key was written
+// as null or left out, and all the row objects share one shape -- which is
+// what keeps sorting and filtering 245k of them quick.
+//
+// It also derives AV/AC/AT/PR/UI from the primary CVSS vector and both BOD
+// 26-04 timelines here, client-side (no backend/schema change needed for
+// either).
+//
+// Shards written before the keys were trimmed (every key present, null when
+// empty, plus several the page never read) give the same rows: the unread
+// keys are simply not copied.
+const NO_CWE_IDS = Object.freeze([]);
+
+function completeRow(line) {
+  const comp = parseVectorComponents(line.cvss_vector);
+  const row = {
+    cve_id: line.cve_id,
+    date_published: line.date_published ?? null,
+    date_updated: line.date_updated ?? null,
+    first_active_date: line.first_active_date ?? null,
+    days_publish_to_active: line.days_publish_to_active ?? null,
+    kev_date_added: line.kev_date_added ?? null,
+    epss_score: line.epss_score ?? null,
+    exploitation: line.exploitation ?? null,
+    automatable: line.automatable ?? null,
+    technical_impact: line.technical_impact ?? null,
+    cvss_score: line.cvss_score ?? null,
+    cvss_severity: line.cvss_severity ?? null,
+    cvss_version: line.cvss_version ?? null,
+    cvss_vector: line.cvss_vector ?? null,
+    cvss_av: comp.AV || null,
+    cvss_ac: comp.AC || null,
+    cvss_at: comp.AT || null,
+    cvss_pr: comp.PR || null,
+    cvss_ui: comp.UI || null,
+    vendor: line.vendor ?? "",
+    product: line.product ?? "",
+    cwe: line.cwe ?? "",
+    cwe_ids: line.cwe_ids ?? NO_CWE_IDS,
+    raw_file_path: line.raw_file_path ?? null,
+    bod_tier_exposed: null,
+    bod_tier_not_exposed: null,
+  };
+  row.bod_tier_exposed = bodTierFor(row, true);
+  row.bod_tier_not_exposed = bodTierFor(row, false);
+  return row;
+}
+
 function parseJsonLines(text) {
   const rows = [];
   for (const line of text.split("\n")) {
-    if (line) rows.push(JSON.parse(line));
+    if (line) rows.push(completeRow(JSON.parse(line)));
   }
   return rows;
 }
@@ -1682,20 +1736,10 @@ fetch("data/meta.json", { cache: "no-cache" })
     return Promise.all(shardFetches);
   })
   .then((shardRowArrays) => {
+    // Each row is already complete (completeRow, as its shard was parsed):
+    // every key the table reads, the AV/AC/AT/PR/UI and BOD 26-04 values
+    // included.
     const rows = shardRowArrays.flat();
-
-    // Derive AV/AC/PR/UI from the primary CVSS vector, and both BOD 26-04
-    // timelines, client-side (no backend/schema change needed for either).
-    for (const row of rows) {
-      const comp = parseVectorComponents(row.cvss_vector);
-      row.cvss_av = comp.AV || null;
-      row.cvss_ac = comp.AC || null;
-      row.cvss_at = comp.AT || null;
-      row.cvss_pr = comp.PR || null;
-      row.cvss_ui = comp.UI || null;
-      row.bod_tier_exposed = bodTierFor(row, true);
-      row.bod_tier_not_exposed = bodTierFor(row, false);
-    }
 
     // dataFiltered/dataSorted fire internally as part of setData's own
     // rendering, before the promise it returns resolves -- initialLoadComplete
