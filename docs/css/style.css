@@ -28,6 +28,36 @@ header h1 {
   margin: 0;
 }
 
+/* The name and, beside it on the same baseline, the link to the tutorial
+   video: together one item of the first row, so the grid keeps its three
+   columns. */
+#header-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+}
+
+/* The words are styled like the Feedback links (text color, underlined on
+   hover). The mark -- a red disc with a white triangle, its colors set in
+   index.html -- is a little larger than theirs: it is what says "video". */
+#tutorial-link {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  color: CanvasText;
+  text-decoration: none;
+}
+
+#tutorial-link:hover {
+  text-decoration: underline;
+}
+
+#tutorial-link svg {
+  height: 16px;
+  width: 16px;
+  vertical-align: -3px;
+  margin-right: 0.35rem;
+}
+
 /* The right of the first row: the share icons, the feedback links under
    them, both rows ending at the right edge. */
 #header-links {
@@ -195,7 +225,11 @@ header h1 {
     gap: 0.5rem 1rem;
   }
 
-  header h1 {
+  /* #header-title holds the name since 2026-12-25. "header > h1" is for a
+     browser that still has the previous index.html (GitHub Pages lets it
+     keep each file for 10 minutes). */
+  #header-title,
+  header > h1 {
     flex: 1 1 100%;
     order: 1;
   }

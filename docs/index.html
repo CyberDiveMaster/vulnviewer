@@ -51,7 +51,26 @@
          link under them. Logo, icons and link were in a footer until
          2026-12-15, where nobody saw them without scrolling past the
          table and the text below it. Same arrangement as CrossKEV's. -->
-    <h1 title="Formerly Vulnrichment Viewer">VulnRichX</h1>
+    <div id="header-title">
+      <h1 title="Formerly Vulnrichment Viewer">VulnRichX</h1>
+      <!-- The tutorial video (2026-12-25), beside the name: the first
+           place a new visitor looks, and the left column of this row has
+           room to spare. Not in the second row, where it would push this
+           page's description onto a second line at 1366px.
+           The mark is a plain "play" glyph -- a white triangle on a red
+           disc, the one spot of red that says "video" -- not YouTube's
+           icon: a seventh brand mark up here would read as one more share
+           button, and YouTube's branding guidelines are written for API
+           clients, not for a link like this one
+           (https://developers.google.com/youtube/terms/branding-guidelines).
+           The triangle is drawn in white, not cut out of the disc, so it
+           stays white on a dark system theme too. The mark's size is
+           repeated as attributes for the reason given in the note on the
+           icons below. Same link as CrossKEV's. -->
+      <a id="tutorial-link" href="https://youtu.be/ihyMGHzAKL8" target="_blank" rel="noopener" title="Watch the tutorial on YouTube (8 min): how to use VulnRichX and CrossKEV">
+        <svg viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e62117"/><path fill="#fff" d="M9.6 7.6v8.8L17 12Z"/></svg><span>Tutorial video (8 min)</span>
+      </a>
+    </div>
     <a id="anteras-link" href="https://www.macnica.co.jp/go/anteras-asm-en.html" target="_blank" rel="noopener" title="Macnica ANTERAS">
       <img src="images/anteras-logo.png" alt="Macnica ANTERAS" id="anteras-logo">
       <!-- With the logo above it this reads "ANTERAS Attack Surface
